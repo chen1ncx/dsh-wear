@@ -4903,7 +4903,9 @@ public class MainActivity extends Activity {
             // appended after it, so remember where it is.
             replyIndex = messages.length() - 1;
 
-            for (int round = 0; round < 5; round += 1) {
+            int rounds = 0;
+            for (int round = 0; round < 8; round += 1) {
+                rounds = round + 1;
                 if (soloCancelled) break;
                 eventSolo("第 " + (round + 1) + " 轮：问模型…");
                 JSONObject body = new JSONObject();
@@ -4913,7 +4915,7 @@ public class MainActivity extends Activity {
                 body.put("tools", SoloAgent.tools());
                 body.put("tool_choice", "auto");
                 body.put("temperature", prefs.getFloat("soloTemp", 0.7f));
-                body.put("max_tokens", prefs.getInt("soloMaxTokens", 1024));
+                body.put("max_tokens", prefs.getInt("soloMaxTokens", 2048));
                 String depth = prefs.getString("soloThink", "off");
                 if (!"off".equals(depth)) body.put("reasoning_effort", depth);
 
@@ -4955,7 +4957,13 @@ public class MainActivity extends Activity {
                 if (!piece.isEmpty()) answer = answer.isEmpty() ? piece : answer + "\n" + piece;
 
                 JSONArray calls = message.optJSONArray("tool_calls");
-                if (calls == null || calls.length() == 0) break;
+                if (calls == null || calls.length() == 0) {
+                    if ("length".equals(first.optString("finish_reason"))
+                            && !answer.isEmpty()) {
+                        answer = answer + "\n（到输出上限了，可以让我“继续”）";
+                    }
+                    break;
+                }
 
                 JSONObject echo = new JSONObject();
                 echo.put("role", "assistant");
@@ -5010,6 +5018,9 @@ public class MainActivity extends Activity {
             if (conn != null) conn.disconnect();
         }
 
+        if (error == null && answer.isEmpty() && !soloCancelled) {
+            answer = "（跑了很多轮工具，先停在这里；说“继续”我就接着做）";
+        }
         final String failed = error;
         final int replyAt = replyIndex;
         final String text = answer;
