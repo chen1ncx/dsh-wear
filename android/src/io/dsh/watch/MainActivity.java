@@ -4904,7 +4904,9 @@ public class MainActivity extends Activity {
             replyIndex = messages.length() - 1;
 
             int rounds = 0;
-            for (int round = 0; round < 8; round += 1) {
+            int cap = prefs.getInt("soloRounds", 8);
+            int limit = cap <= 0 ? 200 : cap;
+            for (int round = 0; round < limit; round += 1) {
                 rounds = round + 1;
                 if (soloCancelled) break;
                 eventSolo("第 " + (round + 1) + " 轮：问模型…");
@@ -5019,7 +5021,7 @@ public class MainActivity extends Activity {
         }
 
         if (error == null && answer.isEmpty() && !soloCancelled) {
-            answer = "（跑了很多轮工具，先停在这里；说“继续”我就接着做）";
+            answer = "（工具轮次到上限了；说“继续”我就接着做，或去设置里调高）";
         }
         final String failed = error;
         final int replyAt = replyIndex;
@@ -5802,6 +5804,10 @@ public class MainActivity extends Activity {
         return "关";
     }
 
+    String roundsLabel(int rounds) {
+        return rounds <= 0 ? "无限制" : (rounds + " 次");
+    }
+
     void showParams() {
         LinearLayout page = secondary("参数");
         LinearLayout body = new LinearLayout(this);
@@ -5842,11 +5848,25 @@ public class MainActivity extends Activity {
                     }
                 }), fullWidth());
 
-        body.addView(pageRow("最大输出 " + prefs.getInt("soloMaxTokens", 1024) + " tokens",
+        body.addView(pageRow("工具轮次 " + roundsLabel(prefs.getInt("soloRounds", 8)),
+                "点一下换档：2 → 8 → 16 → 32 → 无限制", new Runnable() {
+                    public void run() {
+                        int[] steps = {2, 8, 16, 32, 0};
+                        int now = prefs.getInt("soloRounds", 8);
+                        int at = 0;
+                        for (int i = 0; i < steps.length; i += 1) {
+                            if (steps[i] == now) at = i;
+                        }
+                        prefs.edit().putInt("soloRounds", steps[(at + 1) % steps.length]).apply();
+                        showParams();
+                    }
+                }), fullWidth());
+
+        body.addView(pageRow("最大输出 " + prefs.getInt("soloMaxTokens", 2048) + " tokens",
                 "模型单次回复的上限", new Runnable() {
                     public void run() {
                         editTextDialog("最大输出",
-                                String.valueOf(prefs.getInt("soloMaxTokens", 1024)), "1024",
+                                String.valueOf(prefs.getInt("soloMaxTokens", 2048)), "2048",
                                 new TextReady() {
                                     @Override
                                     public void onText(String value) {
