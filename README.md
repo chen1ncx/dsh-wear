@@ -128,3 +128,30 @@ adb shell am start -n io.dsh.watch/.MainActivity --es url http://192.168.0.1:878
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## 给其他 AI 用（不依赖 DSH）
+
+独立桥接把同一套手表协议装进一个零依赖的 Node 服务，不读 DSH 的会话；
+任何能开终端的 AI（豆包云电脑、千问 Go、本机）都可以用它把手表变成遥控器。
+手表 App 不用换，原来的地址 + 配对码照常用。
+
+```bash
+git clone --depth 1 https://github.com/chen1ncx/dsh-wear.git ~/dsh-wear
+cd ~/dsh-wear && node lib/standalone.js start   # 后台起服务，打印地址和配对码
+node lib/standalone.js pair                     # 随时再要一个配对码
+```
+
+服务默认在 `8787`，可用 `WATCH_PORT=8790` 换端口，状态存在 `~/.dsh-watch-bridge/standalone.json`。
+配对后手表上会出现一个「云电脑任务」会话，电脑上的 AI 用这些命令和它交互：
+
+```bash
+node lib/standalone.js report "正在下载依赖"          # 进度写进手表对话
+node lib/standalone.js confirm "rm -rf build" --reason "清理构建目录"  # 等手表点允许/拒绝
+node lib/standalone.js ask "要跑哪个测试？" --options "全量,单测"      # 等手表回答
+node lib/standalone.js inbox                          # 读手表发来的消息和停止请求
+node lib/standalone.js done                           # 本次任务结束
+```
+
+`confirm` / `ask` 会一直等手表回复（默认 300 秒，可用 `--seconds 60` 改），
+`inbox` 用 `ack` 标记已读，`wait 60` 可以阻塞等手表说话。
+网页 `http://<IP>:8787/watch` 上只有说明和 APK 下载，配对码只在终端里显示。

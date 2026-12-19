@@ -1,6 +1,6 @@
 {
   "name": "dsh-watch-bridge",
-  "version": "0.3.6",
+  "version": "0.4.0",
   "description": "Small-screen (smartwatch) bridge for DeepSeek Harness: list sessions, read a conversation, answer approvals and questions, send a short message, stop a turn.",
   "type": "module",
   "main": "lib/index.js",
@@ -26,5 +26,11 @@
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
+  },
+  "bin": {
+    "watch-bridge": "./lib/standalone.js"
+  },
+  "scripts": {
+    "standalone": "node lib/standalone.js serve"
   }
 }
